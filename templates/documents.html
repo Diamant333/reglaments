@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}Документы — Путеводитель{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><i class="bi bi-file-earmark-text"></i> Документы</h1>
+    <p class="page-subtitle">Управление базой знаний</p>
+  </div>
+  <button class="btn btn-primary" onclick="toggleUploadForm()">
+    <i class="bi bi-plus-lg"></i> Загрузить документ
+  </button>
+</div>
+
+<!-- Upload form (hidden by default) -->
+<div class="card mb-4" id="uploadForm" style="display:none;">
+  <div class="card-header">
+    <h2 class="card-title"><i class="bi bi-upload"></i> Загрузить новый документ</h2>
+  </div>
+  <div class="card-body">
+    <form method="POST" action="{{ url_for('upload_document') }}" enctype="multipart/form-data">
+      <div class="form-row">
+        <div class="form-group flex-2">
+          <label class="form-label">Файл *</label>
+          <div class="file-drop-zone" id="dropZone">
+            <i class="bi bi-cloud-upload"></i>
+            <p>Перетащите файл или <label for="fileInput" class="link-label">выберите</label></p>
+            <p class="hint">PDF, DOCX, TXT, XLSX — до 50 МБ</p>
+            <input type="file" id="fileInput" name="file" accept=".pdf,.docx,.doc,.txt,.xlsx,.xls" style="display:none" onchange="showFileName(this)">
+          </div>
+          <div id="selectedFile" class="selected-file" style="display:none;"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Категория</label>
+          <input type="text" name="category" class="form-input" placeholder="Напр.: HR, Безопасность, IT...">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Описание</label>
+        <input type="text" name="description" class="form-input" placeholder="Краткое описание документа">
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-upload"></i> Загрузить</button>
+        <button type="button" class="btn btn-ghost" onclick="toggleUploadForm()">Отмена</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Documents table -->
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Загруженные документы ({{ documents|length }})</h2>
+  </div>
+  {% if documents %}
+  <div class="table-wrapper">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Документ</th>
+          <th>Категория</th>
+          <th>Размер</th>
+          <th>Статус</th>
+          <th>Фрагменты</th>
+          <th>Дата загрузки</th>
+          <th>Действия</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for doc in documents %}
+        <tr>
+          <td>
+            <div class="doc-name">
+              <div class="doc-icon doc-{{ doc.file_type }}">
+                <i class="bi bi-{% if doc.file_type == 'pdf' %}file-earmark-pdf{% elif doc.file_type in ('docx','doc') %}file-earmark-word{% elif doc.file_type in ('xlsx','xls') %}file-earmark-excel{% else %}file-earmark-text{% endif %}"></i>
+              </div>
+              <div>
+                <div class="doc-original-name">{{ doc.original_name }}</div>
+                {% if doc.description %}<div class="doc-desc">{{ doc.description }}</div>{% endif %}
+              </div>
+            </div>
+          </td>
+          <td>
+            {% if doc.category %}
+            <span class="badge badge-blue">{{ doc.category }}</span>
+            {% else %}<span class="text-muted">—</span>{% endif %}
+          </td>
+          <td class="text-muted">{{ (doc.file_size / 1024) | round(1) }} КБ</td>
+          <td>
+            {% if doc.is_indexed %}
+              <span class="badge badge-green"><i class="bi bi-check-circle"></i> Проиндексирован</span>
+            {% else %}
+              <span class="badge badge-yellow"><i class="bi bi-clock"></i> Не проиндексирован</span>
+            {% endif %}
+          </td>
+          <td class="text-center">{{ doc.chunks_count if doc.chunks_count else '—' }}</td>
+          <td class="text-muted">{{ doc.uploaded_at.strftime('%d.%m.%Y %H:%M') }}</td>
+          <td>
+            <div class="action-btns">
+              <form method="POST" action="{{ url_for('index_document', doc_id=doc.id) }}" style="display:inline;">
+                <button type="submit" class="btn btn-sm btn-blue" title="{{ 'Переиндексировать' if doc.is_indexed else 'Индексировать' }}">
+                  <i class="bi bi-arrow-repeat"></i>
+                  {{ 'Переиндексировать' if doc.is_indexed else 'Индексировать' }}
+                </button>
+              </form>
+              <form method="POST" action="{{ url_for('delete_document', doc_id=doc.id) }}"
+                    onsubmit="return confirm('Удалить документ «{{ doc.original_name }}»?')">
+                <button type="submit" class="btn btn-sm btn-danger">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="bi bi-file-earmark-plus"></i>
+    <h3>Нет документов</h3>
+    <p>Загрузите первый документ для начала работы</p>
+    <button class="btn btn-primary" onclick="toggleUploadForm()">
+      <i class="bi bi-plus-lg"></i> Загрузить документ
+    </button>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleUploadForm() {
+  const form = document.getElementById('uploadForm');
+  form.style.display = form.style.display === 'none' ? 'block' : 'none';
+}
+
+function showFileName(input) {
+  if (input.files && input.files[0]) {
+    const info = document.getElementById('selectedFile');
+    const zone = document.getElementById('dropZone');
+    info.textContent = '📎 ' + input.files[0].name;
+    info.style.display = 'block';
+    zone.classList.add('has-file');
+  }
+}
+
+// Drag & drop
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+
+if (dropZone) {
+  dropZone.addEventListener('click', () => fileInput.click());
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    if (e.dataTransfer.files.length) {
+      fileInput.files = e.dataTransfer.files;
+      showFileName(fileInput);
+    }
+  });
+}
+</script>
+{% endblock %}

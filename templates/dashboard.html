@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Дашборд — Путеводитель{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title"><i class="bi bi-grid-1x2"></i> Дашборд</h1>
+  <p class="page-subtitle">Общая статистика системы</p>
+</div>
+
+<!-- Stats Grid -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon" style="background: var(--blue-light); color: var(--blue);">
+      <i class="bi bi-file-earmark-check"></i>
+    </div>
+    <div class="stat-info">
+      <div class="stat-value">{{ stats.documents }}</div>
+      <div class="stat-label">Проиндексированных документов</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background: var(--purple-light); color: var(--purple);">
+      <i class="bi bi-collection"></i>
+    </div>
+    <div class="stat-info">
+      <div class="stat-value">{{ stats.chunks }}</div>
+      <div class="stat-label">Фрагментов в базе знаний</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background: var(--green-light); color: var(--green);">
+      <i class="bi bi-people"></i>
+    </div>
+    <div class="stat-info">
+      <div class="stat-value">{{ stats.tg_users }}</div>
+      <div class="stat-label">Активных пользователей бота</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background: var(--orange-light); color: var(--orange);">
+      <i class="bi bi-chat-dots"></i>
+    </div>
+    <div class="stat-info">
+      <div class="stat-value">{{ stats.messages_today }}</div>
+      <div class="stat-label">Сообщений сегодня</div>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Actions + Recent Messages -->
+<div class="two-col">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title"><i class="bi bi-lightning"></i> Быстрые действия</h2>
+    </div>
+    <div class="card-body">
+      <div class="quick-actions">
+        <a href="{{ url_for('chat') }}" class="quick-action-btn">
+          <i class="bi bi-chat-dots"></i>
+          <span>Открыть чат</span>
+        </a>
+        <a href="{{ url_for('documents') }}" class="quick-action-btn">
+          <i class="bi bi-upload"></i>
+          <span>Загрузить документ</span>
+        </a>
+        <a href="{{ url_for('telegram_users') }}" class="quick-action-btn">
+          <i class="bi bi-person-plus"></i>
+          <span>Добавить пользователя</span>
+        </a>
+        <a href="{{ url_for('settings') }}" class="quick-action-btn">
+          <i class="bi bi-gear"></i>
+          <span>Настройки</span>
+        </a>
+      </div>
+
+      <div class="info-block mt-4">
+        <h4><i class="bi bi-info-circle"></i> Как запустить Telegram-бот</h4>
+        <p>В настройках укажите токен бота, затем выполните в терминале:</p>
+        <code class="code-block">python bot.py</code>
+        <p class="mt-2">Бот работает параллельно с веб-интерфейсом.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title"><i class="bi bi-clock-history"></i> Последние сообщения</h2>
+      <a href="{{ url_for('telegram_messages') }}" class="btn btn-sm btn-ghost">Все</a>
+    </div>
+    <div class="card-body p-0">
+      {% if recent_messages %}
+        <div class="message-list">
+          {% for msg in recent_messages %}
+          <div class="message-item">
+            <div class="message-user">
+              <div class="message-avatar">{{ (msg.username or 'U')[0].upper() }}</div>
+              <div class="message-meta">
+                <span class="message-name">{{ msg.username or msg.telegram_user_id }}</span>
+                <span class="message-time">{{ msg.created_at.strftime('%d.%m %H:%M') }}</span>
+              </div>
+            </div>
+            <div class="message-question">{{ msg.question[:100] }}{% if msg.question|length > 100 %}…{% endif %}</div>
+            <div class="message-status {% if msg.answered %}status-answered{% else %}status-no-docs{% endif %}">
+              {{ 'Ответ найден' if msg.answered else 'Нет в документах' }}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state p-4">
+          <i class="bi bi-chat-square-dots"></i>
+          <p>Сообщений пока нет</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

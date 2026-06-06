@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Администраторы — Путеводитель{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><i class="bi bi-shield-check"></i> Администраторы</h1>
+    <p class="page-subtitle">Управление учётными записями</p>
+  </div>
+  <button class="btn btn-primary" onclick="toggleAddForm()">
+    <i class="bi bi-plus-lg"></i> Добавить администратора
+  </button>
+</div>
+
+<!-- Add form -->
+<div class="card mb-4" id="addForm" style="display:none;">
+  <div class="card-header">
+    <h2 class="card-title">Новый администратор</h2>
+  </div>
+  <div class="card-body">
+    <form method="POST" action="{{ url_for('admin_add') }}">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Логин *</label>
+          <input type="text" name="username" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email *</label>
+          <input type="email" name="email" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Пароль *</label>
+          <input type="password" name="password" class="form-input" required minlength="6">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="checkbox-label">
+          <input type="checkbox" name="is_superadmin">
+          <span>Суперадминистратор (полный доступ)</span>
+        </label>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Создать</button>
+        <button type="button" class="btn btn-ghost" onclick="toggleAddForm()">Отмена</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Учётные записи ({{ users|length }})</h2>
+  </div>
+  <div class="table-wrapper">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Логин</th>
+          <th>Email</th>
+          <th>Роль</th>
+          <th>Дата создания</th>
+          <th>Действия</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for user in users %}
+        <tr>
+          <td>
+            <div class="user-cell">
+              <div class="user-cell-avatar">{{ user.username[0].upper() }}</div>
+              <span>{{ user.username }}</span>
+              {% if user.id == current_user.id %}
+              <span class="badge badge-blue badge-sm">Вы</span>
+              {% endif %}
+            </div>
+          </td>
+          <td class="text-muted">{{ user.email }}</td>
+          <td>
+            {% if user.is_superadmin %}
+              <span class="badge badge-purple"><i class="bi bi-shield-fill"></i> Суперадмин</span>
+            {% else %}
+              <span class="badge badge-blue">Администратор</span>
+            {% endif %}
+          </td>
+          <td class="text-muted">{{ user.created_at.strftime('%d.%m.%Y') }}</td>
+          <td>
+            {% if user.id != current_user.id %}
+            <form method="POST" action="{{ url_for('admin_delete', user_id=user.id) }}"
+                  onsubmit="return confirm('Удалить администратора {{ user.username }}?')">
+              <button type="submit" class="btn btn-sm btn-danger">
+                <i class="bi bi-trash"></i> Удалить
+              </button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleAddForm() {
+  const form = document.getElementById('addForm');
+  form.style.display = form.style.display === 'none' ? 'block' : 'none';
+}
+</script>
+{% endblock %}
