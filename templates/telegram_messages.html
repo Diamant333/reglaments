@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Сообщения Telegram — Путеводитель{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><i class="bi bi-telegram"></i> Лог сообщений Telegram</h1>
+    <p class="page-subtitle">История вопросов и ответов бота</p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Все сообщения</h2>
+    <span class="text-muted">Всего: {{ messages.total }}</span>
+  </div>
+
+  {% if messages.items %}
+  <div class="table-wrapper">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Пользователь</th>
+          <th>Вопрос</th>
+          <th>Ответ</th>
+          <th>Источники</th>
+          <th>Статус</th>
+          <th>Дата</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for msg in messages.items %}
+        <tr>
+          <td>
+            <div class="user-cell">
+              <div class="user-cell-avatar">{{ (msg.username or 'U')[0].upper() }}</div>
+              <div>
+                <div>{% if msg.username %}@{{ msg.username }}{% else %}ID: {{ msg.telegram_user_id }}{% endif %}</div>
+                <small class="text-muted">{{ msg.telegram_user_id }}</small>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div class="msg-text" title="{{ msg.question }}">
+              {{ msg.question[:150] }}{% if msg.question|length > 150 %}…{% endif %}
+            </div>
+          </td>
+          <td>
+            <div class="msg-text text-muted" title="{{ msg.answer }}">
+              {{ (msg.answer or '')[:150] }}{% if msg.answer and msg.answer|length > 150 %}…{% endif %}
+            </div>
+          </td>
+          <td>
+            {% if msg.sources %}
+              {% set src_list = msg.sources | from_json %}
+              {% for src in src_list %}
+                <span class="badge badge-blue badge-sm">{{ src }}</span>
+              {% endfor %}
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if msg.answered %}
+              <span class="badge badge-green">Найдено</span>
+            {% else %}
+              <span class="badge badge-yellow">Не найдено</span>
+            {% endif %}
+          </td>
+          <td class="text-muted text-sm">{{ msg.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  {% if messages.pages > 1 %}
+  <div class="pagination">
+    {% if messages.has_prev %}
+      <a href="{{ url_for('telegram_messages', page=messages.prev_num) }}" class="page-btn">
+        <i class="bi bi-chevron-left"></i>
+      </a>
+    {% endif %}
+
+    {% for page_num in messages.iter_pages(left_edge=2, right_edge=2, left_current=2, right_current=2) %}
+      {% if page_num %}
+        <a href="{{ url_for('telegram_messages', page=page_num) }}"
+           class="page-btn {{ 'active' if page_num == messages.page }}">{{ page_num }}</a>
+      {% else %}
+        <span class="page-dots">…</span>
+      {% endif %}
+    {% endfor %}
+
+    {% if messages.has_next %}
+      <a href="{{ url_for('telegram_messages', page=messages.next_num) }}" class="page-btn">
+        <i class="bi bi-chevron-right"></i>
+      </a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div class="empty-state">
+    <i class="bi bi-chat-square"></i>
+    <h3>Сообщений нет</h3>
+    <p>История переписки через Telegram-бот появится здесь</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

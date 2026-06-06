@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Путеводитель{% endblock %}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+{% if current_user.is_authenticated %}
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="bi bi-map"></i></div>
+      <div class="brand-text">
+        <span class="brand-name">Путеводитель</span>
+        <span class="brand-sub">AI-ассистент</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-group">
+        <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
+          <i class="bi bi-grid-1x2"></i><span>Дашборд</span>
+        </a>
+        <a href="{{ url_for('chat') }}" class="nav-link {% if request.endpoint == 'chat' %}active{% endif %}">
+          <i class="bi bi-chat-dots"></i><span>Чат</span>
+        </a>
+      </div>
+
+      <div class="nav-section-label">Знания</div>
+      <div class="nav-group">
+        <a href="{{ url_for('documents') }}" class="nav-link {% if request.endpoint == 'documents' %}active{% endif %}">
+          <i class="bi bi-file-earmark-text"></i><span>Документы</span>
+        </a>
+      </div>
+
+      <div class="nav-section-label">Telegram</div>
+      <div class="nav-group">
+        <a href="{{ url_for('telegram_users') }}" class="nav-link {% if request.endpoint == 'telegram_users' %}active{% endif %}">
+          <i class="bi bi-people"></i><span>Пользователи</span>
+        </a>
+        <a href="{{ url_for('telegram_messages') }}" class="nav-link {% if request.endpoint == 'telegram_messages' %}active{% endif %}">
+          <i class="bi bi-telegram"></i><span>Сообщения</span>
+        </a>
+      </div>
+
+      <div class="nav-section-label">Система</div>
+      <div class="nav-group">
+        <a href="{{ url_for('settings') }}" class="nav-link {% if request.endpoint == 'settings' %}active{% endif %}">
+          <i class="bi bi-gear"></i><span>Настройки</span>
+        </a>
+        {% if current_user.is_superadmin %}
+        <a href="{{ url_for('admins') }}" class="nav-link {% if request.endpoint == 'admins' %}active{% endif %}">
+          <i class="bi bi-shield-check"></i><span>Администраторы</span>
+        </a>
+        {% endif %}
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar">{{ current_user.username[0].upper() }}</div>
+        <div class="user-details">
+          <span class="user-name">{{ current_user.username }}</span>
+          <span class="user-role">{% if current_user.is_superadmin %}Суперадмин{% else %}Администратор{% endif %}</span>
+        </div>
+      </div>
+      <a href="{{ url_for('logout') }}" class="logout-btn" title="Выйти">
+        <i class="bi bi-box-arrow-right"></i>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main content -->
+  <main class="main-content">
+    <div class="content-wrapper">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">
+            <i class="bi bi-{% if category == 'success' %}check-circle{% elif category == 'danger' %}exclamation-circle{% elif category == 'warning' %}exclamation-triangle{% else %}info-circle{% endif %}"></i>
+            {{ message }}
+            <button class="alert-close" onclick="this.parentElement.remove()">×</button>
+          </div>
+        {% endfor %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% else %}
+{% block auth_content %}{% endblock %}
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

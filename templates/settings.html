@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Настройки — Путеводитель{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><i class="bi bi-gear"></i> Настройки</h1>
+    <p class="page-subtitle">Конфигурация системы</p>
+  </div>
+</div>
+
+<form method="POST" action="{{ url_for('settings') }}">
+  <!-- AI Settings -->
+  <div class="card mb-4">
+    <div class="card-header">
+      <h2 class="card-title"><i class="bi bi-cpu"></i> Настройки AI</h2>
+    </div>
+    <div class="card-body">
+      <div class="form-group">
+        <label class="form-label">
+          API-ключ Anthropic
+          <span class="badge badge-red">Обязательно</span>
+        </label>
+        <div class="input-with-toggle">
+          <input type="password" name="ANTHROPIC_API_KEY" id="apiKey"
+                 class="form-input" value="{{ settings.ANTHROPIC_API_KEY }}"
+                 placeholder="sk-ant-...">
+          <button type="button" class="toggle-visibility" onclick="toggleVisibility('apiKey', this)">
+            <i class="bi bi-eye"></i>
+          </button>
+        </div>
+        <p class="form-hint">Получите ключ на <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a></p>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Модель Claude</label>
+        <select name="CLAUDE_MODEL" class="form-input form-select">
+          {% for model in ['claude-sonnet-4-6', 'claude-opus-4-8', 'claude-haiku-4-5-20251001'] %}
+          <option value="{{ model }}" {{ 'selected' if settings.CLAUDE_MODEL == model }}>{{ model }}</option>
+          {% endfor %}
+        </select>
+        <p class="form-hint">Рекомендуется claude-sonnet-4-6 — баланс качества и скорости</p>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Модель эмбеддингов</label>
+        <select name="EMBED_MODEL" class="form-input form-select">
+          {% for model in ['all-MiniLM-L6-v2', 'paraphrase-multilingual-MiniLM-L12-v2', 'all-mpnet-base-v2'] %}
+          <option value="{{ model }}" {{ 'selected' if settings.EMBED_MODEL == model }}>{{ model }}</option>
+          {% endfor %}
+        </select>
+        <p class="form-hint">
+          <b>paraphrase-multilingual-MiniLM-L12-v2</b> — рекомендуется для русского языка.<br>
+          После смены модели необходимо переиндексировать все документы.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- RAG Settings -->
+  <div class="card mb-4">
+    <div class="card-header">
+      <h2 class="card-title"><i class="bi bi-search"></i> Настройки поиска (RAG)</h2>
+    </div>
+    <div class="card-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Размер фрагмента (слов)</label>
+          <input type="number" name="CHUNK_SIZE" class="form-input"
+                 value="{{ settings.CHUNK_SIZE }}" min="100" max="2000" step="50">
+          <p class="form-hint">Рекомендуется: 600–1000. Меньше = точнее, но теряет контекст.</p>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Перекрытие фрагментов (слов)</label>
+          <input type="number" name="CHUNK_OVERLAP" class="form-input"
+                 value="{{ settings.CHUNK_OVERLAP }}" min="0" max="500" step="25">
+          <p class="form-hint">Рекомендуется: 10–15% от размера фрагмента.</p>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Количество фрагментов для ответа</label>
+          <input type="number" name="TOP_K_RESULTS" class="form-input"
+                 value="{{ settings.TOP_K_RESULTS }}" min="1" max="20">
+          <p class="form-hint">Сколько релевантных фрагментов подавать в контекст Claude.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Telegram Settings -->
+  <div class="card mb-4">
+    <div class="card-header">
+      <h2 class="card-title"><i class="bi bi-telegram"></i> Настройки Telegram</h2>
+    </div>
+    <div class="card-body">
+      <div class="form-group">
+        <label class="form-label">Токен Telegram-бота</label>
+        <div class="input-with-toggle">
+          <input type="password" name="TELEGRAM_BOT_TOKEN" id="botToken"
+                 class="form-input" value="{{ settings.TELEGRAM_BOT_TOKEN }}"
+                 placeholder="1234567890:ABC-...">
+          <button type="button" class="toggle-visibility" onclick="toggleVisibility('botToken', this)">
+            <i class="bi bi-eye"></i>
+          </button>
+        </div>
+        <p class="form-hint">
+          Создайте бота через <a href="https://t.me/BotFather" target="_blank">@BotFather</a>
+          и вставьте сюда токен.
+        </p>
+      </div>
+
+      <div class="info-block">
+        <h4><i class="bi bi-terminal"></i> Запуск бота</h4>
+        <p>После настройки токена запустите бота отдельной командой:</p>
+        <code class="code-block">python bot.py</code>
+        <p class="mt-2">Бот работает параллельно с веб-интерфейсом Flask.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary btn-lg">
+      <i class="bi bi-check-lg"></i> Сохранить настройки
+    </button>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleVisibility(inputId, btn) {
+  const input = document.getElementById(inputId);
+  const icon = btn.querySelector('i');
+  if (input.type === 'password') {
+    input.type = 'text';
+    icon.className = 'bi bi-eye-slash';
+  } else {
+    input.type = 'password';
+    icon.className = 'bi bi-eye';
+  }
+}
+</script>
+{% endblock %}
